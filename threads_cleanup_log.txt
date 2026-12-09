@@ -1,0 +1,5 @@
+삭제 대상: 501
+삭제 실패 예시 18390434725236209 403 {"error":{"message":"Application does not have permission for this action","code":10,"type":"THApiException","fbtrace_id":"AQl386LZuBDaMnH8z1qP9wp"}}
+삭제 실패 예시 18000240330101104 403 {"error":{"message":"Application does not have permission for this action","code":10,"type":"THApiException","fbtrace_id":"A9PHTNBN6-LyK78r8873o4c"}}
+삭제 실패 예시 18100281206441326 403 {"error":{"message":"Application does not have permission for this action","code":10,"type":"THApiException","fbtrace_id":"AX3cWsDIL_UPq6kBcTZ99Jn"}}
+삭제 성공: 0 실패: 501
