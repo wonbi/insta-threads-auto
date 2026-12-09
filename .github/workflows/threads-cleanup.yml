@@ -1,0 +1,55 @@
+name: threads-cleanup
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/threads-cleanup.yml"
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete all threads posts
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          python3 - <<'PY' | tee threads_cleanup_log.txt
+          import json, os, time, urllib.request, urllib.parse, urllib.error
+          T = os.environ["THREADS_TOKEN"]
+          B = "https://graph.threads.net/v1.0"
+          def call(method, url):
+              req = urllib.request.Request(url, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, json.loads(r.read().decode() or "{}")
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode()[:300]
+          ids = []
+          url = B + "/me/threads?fields=id&limit=100&access_token=" + urllib.parse.quote(T)
+          while url:
+              s, d = call("GET", url)
+              if s != 200:
+                  print("목록 조회 실패", s, d); break
+              ids += [x["id"] for x in d.get("data", [])]
+              url = d.get("paging", {}).get("next")
+          print("삭제 대상:", len(ids))
+          ok = fail = 0
+          for i in ids:
+              s, d = call("DELETE", B + "/" + i + "?access_token=" + urllib.parse.quote(T))
+              if s == 200:
+                  ok += 1
+              else:
+                  fail += 1
+                  if fail <= 3: print("삭제 실패 예시", i, s, d)
+              time.sleep(0.4)
+          print("삭제 성공:", ok, "실패:", fail)
+          PY
+      - name: Commit log
+        run: |
+          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
+          git add threads_cleanup_log.txt
+          git commit -m "threads cleanup log" || true
+          git pull --rebase || true
+          git push || true
