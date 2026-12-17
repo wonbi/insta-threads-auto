@@ -157,6 +157,16 @@ def ig_status(cid):
     return r.get("status_code", "IN_PROGRESS")
 
 
+def reel_cover(video_file):
+    """media/cover-<영상이름에서 reel- 뺀 부분>.jpg 가 있으면 그 파일 이름을 돌려준다.
+    예: reel-1218.mp4 → cover-1218.jpg"""
+    stem = os.path.splitext(os.path.basename(video_file.strip()))[0]
+    if stem.startswith("reel-"):
+        stem = stem[len("reel-"):]
+    name = f"cover-{stem}.jpg"
+    return name if os.path.exists(os.path.join(ROOT, "media", name)) else None
+
+
 def post_instagram(kind, files, caption):
     if kind == "text":
         log("  인스타그램은 텍스트 전용 게시물을 지원하지 않음 → 건너뜀")
@@ -166,10 +176,22 @@ def post_instagram(kind, files, caption):
         cid = ig_container({"image_url": media_url(files[0]), "caption": caption})
 
     elif kind == "video":
-        cid = ig_container({"media_type": "REELS",
-                            "video_url": media_url(files[0]),
-                            "caption": caption,
-                            "share_to_feed": "true"})
+        params = {"media_type": "REELS",
+                  "video_url": media_url(files[0]),
+                  "caption": caption,
+                  "share_to_feed": "true"}
+        cover = reel_cover(files[0])
+        if cover:
+            # 커버 이미지가 있으면 넣는다. 커버 때문에 실패하면 커버 없이 한 번 더 시도.
+            try:
+                cid = ig_container(dict(params, cover_url=media_url(cover)))
+                log(f"  커버 사용: {cover}")
+                wait_ready(lambda: ig_status(cid), "인스타 컨테이너")
+            except Exception as e:
+                log(f"  ⚠️ 커버 넣기 실패, 커버 없이 다시 시도: {e}")
+                cid = ig_container(params)
+        else:
+            cid = ig_container(params)
 
     elif kind == "carousel":
         children = []
