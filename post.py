@@ -62,6 +62,8 @@ def media_url(filename):
         return filename.strip()
     repo = os.environ["GH_REPO"].strip()
     branch = os.environ.get("GH_BRANCH", "main").strip()
+    # 같은 파일 이름으로 영상을 바꿔도 CDN에 남은 예전 파일이 쓰이지 않게, 지금 커밋으로 고정
+    branch = (os.environ.get("GITHUB_SHA") or branch).strip()
     name = urllib.parse.quote(filename.strip())
     return f"https://cdn.jsdelivr.net/gh/{repo}@{branch}/media/{name}"
 
