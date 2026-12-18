@@ -64,16 +64,21 @@ for r in rows:
         else:
             m, err = metrics(f"{IG}/{mid}", IG_TOKEN, ["views", "reach", "likes", "comments", "saved", "shares", "total_interactions"])
             info, _ = get(f"{IG}/{mid}", {"fields": "permalink,timestamp", "access_token": IG_TOKEN})
+            if r["type"] == "video":   # 릴스: 평균 시청 시간(ms)과 건너뛰기 비율(%)
+                m2, err2 = metrics(f"{IG}/{mid}", IG_TOKEN, ["ig_reels_avg_watch_time", "reels_skip_rate"])
+                m.update(m2)
+                err = err or err2
         info = info or {}
         res.append(dict(date=r["date"], time=r["time"], platform=plat, kind=kind, type=r["type"], title=title,
                         id=mid, views=m.get("views", ""), reach=m.get("reach", ""), likes=m.get("likes", ""),
                         replies=m.get("replies", m.get("comments", "")), reposts=m.get("reposts", ""),
                         quotes=m.get("quotes", ""), shares=m.get("shares", ""), saved=m.get("saved", ""),
+                        avg_watch_ms=m.get("ig_reels_avg_watch_time", ""), skip_rate=m.get("reels_skip_rate", ""),
                         permalink=info.get("permalink", ""), error=err))
         print(plat, mid, m, err, flush=True)
 
 F = ["date", "time", "platform", "kind", "type", "title", "id", "views", "reach", "likes", "replies",
-     "reposts", "quotes", "shares", "saved", "permalink", "error"]
+     "reposts", "quotes", "shares", "saved", "avg_watch_ms", "skip_rate", "permalink", "error"]
 with open("insights.csv", "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, fieldnames=F)
     w.writeheader()
